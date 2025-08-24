@@ -1,0 +1,50 @@
+import { useState } from "react"; import { Card, CardContent } from "@/components/ui/card"; import { Input } from "@/components/ui/input"; import { Button } from "@/components/ui/button";
+
+export default function ArbitraggioCalculator() { const [odds, setOdds] = useState(["", "", ""]); const [capital, setCapital] = useState("100"); const [result, setResult] = useState(null);
+
+const calculate = () => { const numOdds = odds.filter(o => o !== "").map(parseFloat); if (numOdds.length < 2) return;
+
+const probabilities = numOdds.map(o => 1 / o);
+const totalProb = probabilities.reduce((a, b) => a + b, 0);
+
+if (totalProb >= 1) {
+  setResult({ error: "Nessun arbitraggio (totale probabilità >= 100%)" });
+  return;
+}
+
+const cap = parseFloat(capital);
+const stakes = probabilities.map(p => (cap * p) / totalProb);
+const returns = stakes.map((s, i) => s * numOdds[i]);
+const profit = returns[0] - cap;
+
+setResult({
+  totalProb: (totalProb * 100).toFixed(2) + "%",
+  stakes: stakes.map(s => s.toFixed(2)),
+  returns: returns.map(r => r.toFixed(2)),
+  profit: profit.toFixed(2)
+});
+
+};
+
+return ( <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4"> <Card className="w-full max-w-lg shadow-xl p-6 rounded-2xl"> <h1 className="text-xl font-bold mb-4 text-center">Calcolatore Arbitraggio</h1> <CardContent className="space-y-3"> {[0, 1, 2].map(i => ( <Input key={i} type="number" placeholder={Quota esito ${i + 1}${i === 2 ? " (opzionale)" : ""}} value={odds[i]} onChange={e => { const newOdds = [...odds]; newOdds[i] = e.target.value; setOdds(newOdds); }} /> ))} <Input type="number" placeholder="Capitale (€)" value={capital} onChange={e => setCapital(e.target.value)} /> <Button onClick={calculate} className="w-full">Calcola</Button>
+
+{result && (
+        <div className="mt-4 p-4 bg-white rounded-xl shadow">
+          {result.error ? (
+            <p className="text-red-500 font-semibold">{result.error}</p>
+          ) : (
+            <div>
+              <p><strong>Totale Probabilità:</strong> {result.totalProb}</p>
+              <p><strong>Puntate consigliate:</strong> {result.stakes.join(" € / ")} €</p>
+              <p><strong>Ritorni:</strong> {result.returns.join(" € / ")} €</p>
+              <p className="text-green-600 font-bold">Profitto garantito: {result.profit} €</p>
+            </div>
+          )}
+        </div>
+      )}
+    </CardContent>
+  </Card>
+</div>
+
+); }
+
